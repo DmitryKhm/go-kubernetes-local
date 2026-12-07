@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: redis-config
+data:
+  redis.conf: |
+    bind 0.0.0.0
+    protected-mode no
+    port 6379
+    maxmemory {{ .Values.maxmemory }}
+    maxmemory-policy {{ .Values.policy }}
+    save ""
+    appendonly no
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: redis}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: redis
+          image: {{ .Values.image | quote }}
+          args: [redis-server, /etc/redis/redis.conf]
+          ports: [{name: redis, containerPort: 6379}]
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "1", memory: 160Mi}
+          volumeMounts:
+            - {name: config, mountPath: /etc/redis}
+          readinessProbe:
+            exec: {command: [redis-cli, ping]}
+            periodSeconds: 3
+      volumes:
+        - name: config
+          configMap: {name: redis-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+spec:
+  selector: {app: redis}
+  ports: [{port: 6379, targetPort: redis}]

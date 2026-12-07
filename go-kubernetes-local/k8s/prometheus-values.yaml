@@ -1,0 +1,64 @@
+server:
+  persistentVolume: {enabled: false}
+  retention: 6h
+  global:
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    evaluation_interval: 5s
+  service:
+    type: NodePort
+    nodePort: 30090
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 768Mi}
+prometheus-node-exporter:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+kube-state-metrics:
+  enabled: true
+alertmanager:
+  enabled: true
+  persistence: {enabled: false}
+  service:
+    type: NodePort
+    port: 9093
+    nodePort: 30093
+  config:
+    route:
+      receiver: local-only
+      group_wait: 0s
+      group_interval: 10s
+      repeat_interval: 1h
+    receivers:
+      - name: local-only
+extraScrapeConfigs: |
+  - job_name: stats-api
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [stats-lab]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        action: keep
+        regex: stats-api
+      - source_labels: [__meta_kubernetes_pod_container_port_name]
+        action: keep
+        regex: http
+      - source_labels: [__meta_kubernetes_pod_phase]
+        action: keep
+        regex: Running
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: stats-lab
+        rules:
+          - alert: TooManyAnomalies
+            expr: sum(increase(stats_anomalies_total[1m])) > 5
+            for: 15s
+            labels: {severity: warning}
+            annotations:
+              summary: More than five anomalies per minute
+              description: Investigate the incoming CPU/RPS stream.

@@ -1,0 +1,3 @@
+image: redis:7.4.2-alpine
+maxmemory: 96mb
+policy: volatile-lru

@@ -1,0 +1,20 @@
+controller:
+  enableCustomResources: false
+  enableSnippets: false
+  replicaCount: 1
+  watchNamespace: stats-lab
+  config:
+    entries:
+      worker-processes: "2"
+      keepalive: "64"
+      access-log-off: "True"
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: "1", memory: 256Mi}
+  service:
+    type: NodePort
+    externalTrafficPolicy: Cluster
+    httpPort:
+      nodePort: 30080
+    httpsPort:
+      enable: false

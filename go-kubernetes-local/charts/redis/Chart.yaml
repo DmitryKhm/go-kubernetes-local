@@ -1,0 +1,6 @@
+apiVersion: v2
+name: redis-lab
+description: Local Redis Deployment with protected history and evictable cache
+version: 1.0.0
+appVersion: "7.4.2"
+type: application
